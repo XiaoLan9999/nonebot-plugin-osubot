@@ -110,7 +110,7 @@ class OSUBotPlugin(Star):
 
     async def initialize(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
-        self._import_airibot_data_once()
+        await asyncio.to_thread(self._import_airibot_data_once)
         browser_dir = Path(
             str(self.config.get("playwright_browser_path") or self.data_dir / "playwright")
         ).expanduser()
@@ -195,8 +195,10 @@ class OSUBotPlugin(Star):
             str(self.config.get("airibot_cache_path", "/data/apps/airibot/data/osu"))
         )
         if not self.database_path.exists() and source_db.is_file():
-            shutil.copy2(source_db, self.database_path)
-            logger.info(f"Imported AiriBot OSUBot database from {source_db}")
+            from nonebot_plugin_osubot.astrbot_migration import import_database
+
+            if import_database(source_db, self.database_path):
+                logger.info(f"Imported AiriBot OSUBot database from {source_db}")
         if source_cache.is_dir() and not self.cache_dir.exists():
             shutil.copytree(source_cache, self.cache_dir)
             logger.info(f"Imported AiriBot OSUBot cache from {source_cache}")
